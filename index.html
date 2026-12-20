@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Han-Mi — Числовой рывок</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#111827;color:#f9fafb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at top,#26344d,#111827 60%)}
+main{width:min(100%,480px);background:#1f2937;border:1px solid #374151;border-radius:26px;padding:24px;box-shadow:0 20px 60px #0006}
+h1{font-size:clamp(28px,8vw,40px);margin:0 0 6px}p{color:#cbd5e1;margin:0 0 20px}
+.stats{display:flex;justify-content:space-between;gap:10px;margin:18px 0}.stat{background:#111827;padding:12px;border-radius:14px;flex:1;text-align:center;color:#9ca3af;font-size:13px}.stat b{display:block;color:white;font-size:22px}
+.question{font-size:clamp(42px,12vw,64px);font-weight:800;text-align:center;padding:26px 8px;letter-spacing:2px}
+.answers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+button{border:0;border-radius:16px;padding:17px 12px;font-size:22px;font-weight:750;background:#374151;color:white;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}button:disabled{opacity:.55}
+.answers button{background:#334155;min-height:68px}.answers button:focus-visible,.primary:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+.primary{width:100%;background:#2563eb;margin-top:18px;font-size:18px}
+#message{min-height:28px;text-align:center;margin-top:16px;color:#93c5fd;font-weight:650}
+footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Han-Mi</h1><p>Числовой рывок — решай примеры и набирай очки!</p>
+<div class="stats"><div class="stat">Очки<b id="score">0</b></div><div class="stat">Время<b id="time">30</b></div><div class="stat">Рекорд<b id="best">0</b></div></div>
+<div class="question" id="question">Готов?</div>
+<div class="answers" id="answers" aria-label="Варианты ответа"></div>
+<div id="message" aria-live="polite">Нажми «Начать игру»</div>
+<button class="primary" id="start">Начать игру</button>
+<footer>Тренируй скорость счёта каждый день</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let score=0, time=30, active=false, tick=null, correct=0;
+let best=Number(localStorage.getItem('hanmi-best')||0); $('best').textContent=best;
+function makeQuestion(){
+ const ops=['+','−','×']; const op=ops[Math.floor(Math.random()*ops.length)];
+ let a,b;
+ if(op==='+'){a= Math.floor(Math.random()*40)+1;b=Math.floor(Math.random()*40)+1;correct=a+b}
+ else if(op==='−'){a=Math.floor(Math.random()*50)+10;b=Math.floor(Math.random()*a)+1;correct=a-b}
+ else{a=Math.floor(Math.random()*10)+2;b=Math.floor(Math.random()*10)+2;correct=a*b}
+ $('question').textContent=a+' '+op+' '+b+' = ?';
+ const choices=new Set([correct]);
+ while(choices.size<4){choices.add(Math.max(0,correct+Math.floor(Math.random()*19)-9))}
+ const shuffled=[...choices].sort(()=>Math.random()-.5);
+ $('answers').innerHTML='';
+ shuffled.forEach(n=>{const btn=document.createElement('button');btn.textContent=n;btn.addEventListener('click',()=>answer(n));$('answers').append(btn)});
+}
+function answer(n){if(!active)return;if(n===correct){score+=10;$('message').textContent='Верно! +10';}else{$('message').textContent='Не совсем. Правильный ответ: '+correct;}$('score').textContent=score;makeQuestion()}
+function end(){active=false;clearInterval(tick);$('answers').innerHTML='';$('question').textContent='Время вышло!';$('message').textContent='Твой результат: '+score+' очков';if(score>best){best=score;localStorage.setItem('hanmi-best',best);$('best').textContent=best;$('message').textContent+=' — новый рекорд!'}$('start').textContent='Ещё раз'}
+function start(){clearInterval(tick);score=0;time=30;active=true;$('score').textContent=0;$('time').textContent=time;$('message').textContent='Поехали!';$('start').textContent='Игра идёт…';$('start').disabled=true;makeQuestion();tick=setInterval(()=>{time--;$('time').textContent=time;if(time<=0){$('start').disabled=false;end()}},1000)}
+$('start').addEventListener('click',start);
+</script>
+</body></html>
